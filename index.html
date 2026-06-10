@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Command Center</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2430; --line:#2a3340;
+    --text:#e6edf3; --muted:#8b98a5; --accent:#3fb950; --accent2:#58a6ff;
+    --warn:#d29922; --bad:#f85149; --good:#3fb950; --carb:#58a6ff; --fat:#d29922; --prot:#3fb950;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+  header{padding:18px 20px 8px;}
+  h1{margin:0;font-size:22px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:13px;margin-top:3px}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:20;border-bottom:1px solid var(--line)}
+  nav button{flex:0 0 auto;background:var(--panel);color:var(--muted);border:1px solid var(--line);
+    padding:9px 14px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap;transition:.15s}
+  nav button.active{background:var(--accent);color:#06210d;border-color:var(--accent);font-weight:600}
+  nav button:hover{color:var(--text)}
+  main{padding:16px;max-width:880px;margin:0 auto}
+  .tab{display:none;animation:fade .2s}
+  .tab.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 12px;font-size:16px}
+  .card h3{margin:14px 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .col{flex:1;min-width:140px}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px;font-size:14px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent2)}
+  button.btn{background:var(--accent);color:#06210d;border:none;border-radius:10px;padding:11px 16px;
+    font-size:14px;font-weight:600;cursor:pointer}
+  button.btn.alt{background:var(--accent2);color:#04132e}
+  button.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  button.btn:active{transform:scale(.98)}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600}
+  .big{font-size:34px;font-weight:700;line-height:1}
+  .muted{color:var(--muted)}
+  .ring-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .stat{flex:1;min-width:90px;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 8px}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:2px}
+  .bar{height:9px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:5px}
+  .bar > i{display:block;height:100%;border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  td.num,th.num{text-align:right}
+  .meal-photo{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--panel2);cursor:pointer}
+  .x{color:var(--bad);cursor:pointer;font-weight:700;padding:0 6px}
+  .empty{color:var(--muted);text-align:center;padding:24px;font-size:13px}
+  .tip{background:var(--panel2);border-left:3px solid var(--accent2);padding:10px 12px;border-radius:6px;font-size:13px;margin:8px 0;line-height:1.5}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .quickfood{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;margin-bottom:6px}
+  .quickfood:hover{border-color:var(--accent)}
+  .macro-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  svg.chart{width:100%;height:160px;display:block}
+  .date-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .date-nav button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px}
+  .hint{font-size:11px;color:var(--muted);margin-top:4px}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  summary{cursor:pointer;font-weight:600;font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal.open{display:flex}
+  .modal img{max-width:100%;max-height:85vh;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏋️ Fitness Command Center</h1>
+  <div class="sub">Lean recomp — cut to 10–12% body fat while building muscle &amp; performance</div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <div class="tab" id="tab-dashboard">
+    <div class="card">
+      <div class="date-nav">
+        <button onclick="shiftDay(-1)">‹</button>
+        <div style="text-align:center">
+          <div id="dashDate" style="font-weight:600"></div>
+          <div class="hint" id="dashDateRel"></div>
+        </div>
+        <button onclick="shiftDay(1)">›</button>
+      </div>
+      <div class="ring-wrap">
+        <div style="text-align:center;min-width:150px;flex:1">
+          <div class="big" id="dashCalLeft">—</div>
+          <div class="muted" style="font-size:12px">calories left today</div>
+          <div class="bar" style="margin-top:10px"><i id="dashCalBar" style="background:var(--accent)"></i></div>
+          <div class="hint"><span id="dashCalEaten">0</span> eaten · target <span id="dashCalTarget">—</span></div>
+        </div>
+      </div>
+      <h3>Macros today</h3>
+      <div id="dashMacros"></div>
+    </div>
+
+    <div class="card">
+      <h2>Today's meals</h2>
+      <div id="dashMeals"></div>
+      <button class="btn" style="margin-top:10px" onclick="go('log')">+ Log food</button>
+    </div>
+
+    <div class="card">
+      <h2>Coach snapshot</h2>
+      <div id="dashCoach"></div>
+    </div>
+  </div>
+
+  <!-- FOOD LOG -->
+  <div class="tab" id="tab-log">
+    <div class="card">
+      <h2>Log a meal</h2>
+      <div class="hint" style="margin-bottom:10px">📸 Snap your food and send the photo to Claude in chat for an instant calorie + macro estimate, then drop the numbers in here. You can also attach the photo to this entry.</div>
+      <div class="row">
+        <div class="col"><label>Food / meal</label><input id="fName" placeholder="e.g. Chicken & rice bowl"></div>
+        <div class="col" style="max-width:120px"><label>Meal</label>
+          <select id="fMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Calories</label><input id="fCal" type="number" inputmode="numeric" placeholder="kcal"></div>
+        <div><label>Protein (g)</label><input id="fPro" type="number" inputmode="numeric" placeholder="g"></div>
+        <div><label>Carbs (g)</label><input id="fCarb" type="number" inputmode="numeric" placeholder="g"></div>
+        <div><label>Fat (g)</label><input id="fFat" type="number" inputmode="numeric" placeholder="g"></div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Photo (optional)</label>
+        <input id="fPhoto" type="file" accept="image/*" capture="environment">
+        <div class="hint">Stored on this device only, auto-shrunk to save space.</div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn" onclick="addFood()">Add to log</button>
+        <button class="btn ghost" onclick="clearFoodForm()">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Quick add — common foods</h2>
+      <div class="hint" style="margin-bottom:8px">Tap to prefill the form (per typical serving).</div>
+      <div id="quickFoods"></div>
+    </div>
+
+    <div class="card">
+      <div class="date-nav">
+        <button onclick="shiftDay(-1)">‹</button>
+        <div id="logDate" style="font-weight:600"></div>
+        <button onclick="shiftDay(1)">›</button>
+      </div>
+      <table>
+        <thead><tr><th></th><th>Food</th><th class="num">Cal</th><th class="num">P</th><th class="num">C</th><th class="num">F</th><th></th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PROFILE / TARGETS -->
+  <div class="tab" id="tab-profile">
+    <div class="card">
+      <h2>Your stats</h2>
+      <div class="grid2">
+        <div><label>Age</label><input id="pAge" type="number" inputmode="numeric" placeholder="years"></div>
+        <div><label>Sex</label><select id="pSex"><option value="male">Male</option><option value="female">Female</option></select></div>
+        <div><label>Height</label>
+          <div style="display:flex;gap:6px"><input id="pFt" type="number" placeholder="ft"><input id="pIn" type="number" placeholder="in"></div>
+        </div>
+        <div><label>Weight (lb)</label><input id="pWt" type="number" inputmode="decimal" placeholder="lb"></div>
+        <div><label>Body fat % (optional)</label><input id="pBf" type="number" inputmode="decimal" placeholder="%"></div>
+        <div><label>Activity</label>
+          <select id="pAct">
+            <option value="1.2">Sedentary</option>
+            <option value="1.375">Lightly active</option>
+            <option value="1.55" selected>Moderately active</option>
+            <option value="1.725">Very active</option>
+            <option value="1.9">Athlete / 2x day</option>
+          </select>
+        </div>
+      </div>
+      <h3 style="margin-top:16px">Goal mode</h3>
+      <select id="pGoal">
+        <option value="cut">Aggressive cut (−20%) — fastest fat loss</option>
+        <option value="recomp" selected>Lean recomp (−12%) — cut fat, keep/build muscle ⭐</option>
+        <option value="maintain">Maintain (0%)</option>
+        <option value="leanbulk">Lean bulk (+10%) — slow muscle gain</option>
+      </select>
+      <div class="hint">⭐ Recommended for your goal of reaching 10–12% body fat while building muscle.</div>
+      <button class="btn" style="margin-top:14px" onclick="saveProfile()">Calculate my targets</button>
+    </div>
+
+    <div class="card" id="targetCard">
+      <h2>Your daily targets</h2>
+      <div id="targetOut"><div class="empty">Enter your stats above and hit calculate.</div></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="tab" id="tab-progress">
+    <div class="card">
+      <h2>Log a measurement</h2>
+      <div class="grid2">
+        <div><label>Date</label><input id="mDate" type="date"></div>
+        <div><label>Weight (lb)</label><input id="mWt" type="number" inputmode="decimal" placeholder="lb"></div>
+        <div><label>Body fat % (optional)</label><input id="mBf" type="number" inputmode="decimal" placeholder="%"></div>
+        <div><label>Waist (in, optional)</label><input id="mWaist" type="number" inputmode="decimal" placeholder="in"></div>
+      </div>
+      <button class="btn" style="margin-top:12px" onclick="addMeasure()">Save measurement</button>
+    </div>
+    <div class="card">
+      <h2>Weight trend</h2>
+      <div id="wtChart"></div>
+    </div>
+    <div class="card">
+      <h2>History</h2>
+      <table><thead><tr><th>Date</th><th class="num">Weight</th><th class="num">BF%</th><th class="num">Waist</th><th></th></tr></thead>
+        <tbody id="measBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- WORKOUTS -->
+  <div class="tab" id="tab-workout">
+    <div class="card">
+      <h2>Log a workout</h2>
+      <div class="row">
+        <div class="col"><label>Date</label><input id="wDate" type="date"></div>
+        <div class="col"><label>Type</label>
+          <select id="wType"><option>Push</option><option>Pull</option><option>Legs</option><option>Upper</option><option>Lower</option><option>Full body</option><option>Cardio</option><option>Other</option></select>
+        </div>
+      </div>
+      <div style="margin-top:10px"><label>Notes / lifts (sets×reps×weight)</label>
+        <textarea id="wNotes" rows="3" placeholder="Bench 3x8x135, Incline DB 3x10x50..."></textarea></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Duration (min)</label><input id="wMin" type="number" inputmode="numeric"></div>
+        <div><label>Est. calories burned</label><input id="wBurn" type="number" inputmode="numeric"></div>
+      </div>
+      <button class="btn" style="margin-top:12px" onclick="addWorkout()">Save workout</button>
+    </div>
+    <div class="card">
+      <h2>Recent workouts</h2>
+      <div id="workoutList"></div>
+    </div>
+  </div>
+
+  <!-- COACH -->
+  <div class="tab" id="tab-coach">
+    <div class="card">
+      <h2>Your plan</h2>
+      <div id="coachPlan"></div>
+    </div>
+    <div class="card">
+      <h2>How to use the photo workflow</h2>
+      <div class="tip">1. Take a clear photo of your meal (include the whole plate).</div>
+      <div class="tip">2. Send it to Claude here in chat: <em>"What's in this and how many calories?"</em></div>
+      <div class="tip">3. Claude estimates calories + protein/carbs/fat and suggests adjustments.</div>
+      <div class="tip">4. Log the numbers in the <b>Food Log</b> tab (attach the photo if you want a visual diary).</div>
+      <div class="tip">5. Check the <b>Dashboard</b> to see calories/protein left for the day.</div>
+    </div>
+    <div class="card">
+      <h2>Principles for 10–12% body fat + muscle</h2>
+      <div id="coachPrinciples"></div>
+    </div>
+    <div class="card">
+      <h2>Data</h2>
+      <div class="hint" style="margin-bottom:10px">Everything is stored locally in this browser. Export a backup regularly.</div>
+      <button class="btn alt" onclick="exportData()">Export backup</button>
+      <button class="btn ghost" onclick="document.getElementById('importFile').click()">Import backup</button>
+      <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="photoModal" onclick="this.classList.remove('open')"><img id="photoModalImg"></div>
+
+<script>
+/* ---------- State ---------- */
+const KEY = 'fitnessCenter_v1';
+const DEFAULT = {
+  profile:{age:'',sex:'male',ft:'',in:'',wt:'',bf:'',act:'1.55',goal:'recomp'},
+  targets:null,            // {cal,protein,carbs,fat,bmr,tdee}
+  foods:{},                // { 'YYYY-MM-DD': [ {id,name,meal,cal,pro,carb,fat,photo} ] }
+  measures:[],             // [ {date,wt,bf,waist} ]
+  workouts:[]              // [ {id,date,type,notes,min,burn} ]
+};
+let STATE = load();
+let viewDate = todayStr();
+
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));return s?{...structuredClone(DEFAULT),...s}:structuredClone(DEFAULT);}
+  catch(e){return structuredClone(DEFAULT);}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(STATE));}
+  catch(e){alert('Storage full — try removing some meal photos or exporting a backup.');}}
+function todayStr(){const d=new Date();return d.toISOString().slice(0,10);}
+function fmt(n){return Math.round(n).toLocaleString();}
+
+/* ---------- Nav ---------- */
+const TABS=[['dashboard','Dashboard'],['log','Food Log'],['profile','Targets'],['progress','Progress'],['workout','Workouts'],['coach','Coach']];
+function buildNav(){
+  const nav=document.getElementById('nav');
+  nav.innerHTML=TABS.map(([id,label])=>`<button data-tab="${id}" onclick="go('${id}')">${label}</button>`).join('');
+}
+function go(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  renderAll();
+  window.scrollTo(0,0);
+}
+
+/* ---------- Targets math (Mifflin-St Jeor) ---------- */
+function calcTargets(p){
+  const age=+p.age, wtLb=+p.wt, totIn=(+p.ft)*12+(+p.in);
+  if(!age||!wtLb||!totIn) return null;
+  const kg=wtLb*0.453592, cm=totIn*2.54;
+  let bmr = 10*kg + 6.25*cm - 5*age + (p.sex==='female'?-161:5);
+  const tdee = bmr*(+p.act);
+  const adj={cut:-0.20,recomp:-0.12,maintain:0,leanbulk:0.10}[p.goal]||0;
+  const cal = tdee*(1+adj);
+  // Protein: high for muscle retention/build — 1g per lb bodyweight (cap by lean mass if bf known)
+  let proLb = wtLb;
+  if(p.bf){ const lean=wtLb*(1-(+p.bf)/100); proLb = lean*1.2; } // 1.2g per lb lean mass
+  const protein = Math.max(proLb, wtLb*0.8);
+  const fat = (cal*0.25)/9;            // 25% of calories from fat
+  const carbs = (cal - protein*4 - fat*9)/4;
+  return {cal,protein,carbs:Math.max(carbs,0),fat,bmr,tdee};
+}
+
+/* ---------- Profile ---------- */
+function loadProfileForm(){
+  const p=STATE.profile;
+  pAge.value=p.age;pSex.value=p.sex;pFt.value=p.ft;pIn.value=p.in;pWt.value=p.wt;pBf.value=p.bf;pAct.value=p.act;pGoal.value=p.goal;
+}
+function saveProfile(){
+  STATE.profile={age:pAge.value,sex:pSex.value,ft:pFt.value,in:pIn.value,wt:pWt.value,bf:pBf.value,act:pAct.value,goal:pGoal.value};
+  STATE.targets=calcTargets(STATE.profile);
+  save();renderTargets();renderDashboard();
+  if(!STATE.targets) alert('Please fill in at least age, height, and weight.');
+}
+function renderTargets(){
+  const t=STATE.targets, out=document.getElementById('targetOut');
+  if(!t){out.innerHTML='<div class="empty">Enter your stats above and hit calculate.</div>';return;}
+  const goalLabel={cut:'Aggressive cut',recomp:'Lean recomp',maintain:'Maintain',leanbulk:'Lean bulk'}[STATE.profile.goal];
+  out.innerHTML=`
+    <div class="row" style="margin-bottom:6px">
+      <div class="stat"><div class="v">${fmt(t.bmr)}</div><div class="l">BMR</div></div>
+      <div class="stat"><div class="v">${fmt(t.tdee)}</div><div class="l">TDEE (maint.)</div></div>
+      <div class="stat"><div class="v" style="color:var(--accent)">${fmt(t.cal)}</div><div class="l">Daily target</div></div>
+    </div>
+    <div class="tip"><b>${goalLabel}:</b> eat <b>${fmt(t.cal)} kcal/day</b>. That's ${fmt(t.tdee-t.cal)} kcal/day ${t.cal<t.tdee?'below':'above'} maintenance${t.cal<t.tdee?` (~${(((t.tdee-t.cal)*7)/3500).toFixed(1)} lb/week fat loss)`:t.cal>t.tdee?` (~${(((t.cal-t.tdee)*7)/3500).toFixed(1)} lb/week gain)`:''}.</div>
+    <h3>Macro split</h3>
+    <table>
+      <tr><td><span class="macro-dot" style="background:var(--prot)"></span>Protein</td><td class="num"><b>${fmt(t.protein)} g</b></td><td class="num muted">${fmt(t.protein*4)} kcal</td></tr>
+      <tr><td><span class="macro-dot" style="background:var(--carb)"></span>Carbs</td><td class="num"><b>${fmt(t.carbs)} g</b></td><td class="num muted">${fmt(t.carbs*4)} kcal</td></tr>
+      <tr><td><span class="macro-dot" style="background:var(--fat)"></span>Fat</td><td class="num"><b>${fmt(t.fat)} g</b></td><td class="num muted">${fmt(t.fat*9)} kcal</td></tr>
+    </table>
+    <div class="hint">Protein set high (~1g/lb) to protect and build muscle in a deficit. Hit protein first every day.</div>`;
+}
+
+/* ---------- Food log ---------- */
+const QUICK=[
+  ['Chicken breast (6 oz)',280,53,0,6],['White rice (1 cup)',205,4,45,0],['Brown rice (1 cup)',216,5,45,2],
+  ['2 whole eggs',140,12,1,10],['Egg whites (3)',51,11,1,0],['Greek yogurt (1 cup)',150,20,9,4],
+  ['Oatmeal (1 cup)',160,6,27,3],['Banana',105,1,27,0],['Apple',95,0,25,0],
+  ['Whey shake (1 scoop)',120,24,3,1],['Almonds (1 oz)',164,6,6,14],['Peanut butter (2 tbsp)',190,8,6,16],
+  ['Salmon (6 oz)',350,40,0,20],['Lean ground beef 90% (6 oz)',300,46,0,12],['Sweet potato (med)',112,2,26,0],
+  ['Broccoli (1 cup)',55,4,11,1],['Avocado (half)',120,1,6,11],['Olive oil (1 tbsp)',119,0,0,14],
+  ['Protein bar',220,20,24,7],['Black coffee',2,0,0,0]
+];
+function renderQuick(){
+  document.getElementById('quickFoods').innerHTML=QUICK.map((q,i)=>
+    `<div class="quickfood" onclick="prefill(${i})"><span>${q[0]}</span><span class="muted">${q[1]} kcal · ${q[2]}P/${q[3]}C/${q[4]}F</span></div>`).join('');
+}
+function prefill(i){const q=QUICK[i];fName.value=q[0];fCal.value=q[1];fPro.value=q[2];fCarb.value=q[3];fFat.value=q[4];go('log');fName.scrollIntoView({behavior:'smooth'});}
+function clearFoodForm(){fName.value=fCal.value=fPro.value=fCarb.value=fFat.value='';fPhoto.value='';}
+
+function shrinkImage(file,cb){
+  const r=new FileReader();
+  r.onload=e=>{const img=new Image();img.onload=()=>{
+    const max=420,sc=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    cb(c.toDataURL('image/jpeg',0.6));};img.src=e.target.result;};
+  r.readAsDataURL(file);
+}
+function addFood(){
+  if(!fName.value && !fCal.value){alert('Add at least a name or calories.');return;}
+  const entry={id:Date.now(),name:fName.value||'Food',meal:fMeal.value,
+    cal:+fCal.value||0,pro:+fPro.value||0,carb:+fCarb.value||0,fat:+fFat.value||0,photo:''};
+  const commit=()=>{
+    (STATE.foods[viewDate]=STATE.foods[viewDate]||[]).push(entry);
+    save();clearFoodForm();renderLog();renderDashboard();
+  };
+  if(fPhoto.files[0]) shrinkImage(fPhoto.files[0],d=>{entry.photo=d;commit();});
+  else commit();
+}
+function delFood(id){
+  STATE.foods[viewDate]=(STATE.foods[viewDate]||[]).filter(f=>f.id!==id);
+  save();renderLog();renderDashboard();
+}
+function dayTotals(date){
+  return (STATE.foods[date]||[]).reduce((a,f)=>({cal:a.cal+f.cal,pro:a.pro+f.pro,carb:a.carb+f.carb,fat:a.fat+f.fat}),{cal:0,pro:0,carb:0,fat:0});
+}
+function renderLog(){
+  document.getElementById('logDate').textContent=prettyDate(viewDate);
+  const list=STATE.foods[viewDate]||[];
+  const b=document.getElementById('logBody');
+  if(!list.length){b.innerHTML='<tr><td colspan="7" class="empty">No food logged for this day.</td></tr>';return;}
+  b.innerHTML=list.map(f=>`<tr>
+    <td>${f.photo?`<img class="meal-photo" src="${f.photo}" onclick="showPhoto('${f.id}')">`:''}</td>
+    <td>${f.name}<div class="hint">${f.meal}</div></td>
+    <td class="num">${f.cal}</td><td class="num">${f.pro}</td><td class="num">${f.carb}</td><td class="num">${f.fat}</td>
+    <td><span class="x" onclick="delFood(${f.id})">✕</span></td></tr>`).join('');
+}
+function showPhoto(id){
+  const f=(STATE.foods[viewDate]||[]).find(x=>x.id==id);
+  if(f&&f.photo){photoModalImg.src=f.photo;photoModal.classList.add('open');}
+}
+
+/* ---------- Date nav ---------- */
+function shiftDay(d){
+  const dt=new Date(viewDate+'T00:00:00');dt.setDate(dt.getDate()+d);
+  viewDate=dt.toISOString().slice(0,10);renderAll();
+}
+function prettyDate(s){const d=new Date(s+'T00:00:00');return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});}
+function relDate(s){const diff=Math.round((new Date(s)-new Date(todayStr()))/864e5);return diff===0?'Today':diff===-1?'Yesterday':diff===1?'Tomorrow':'';}
+
+/* ---------- Dashboard ---------- */
+function renderDashboard(){
+  document.getElementById('dashDate').textContent=prettyDate(viewDate);
+  document.getElementById('dashDateRel').textContent=relDate(viewDate);
+  const t=STATE.targets, tot=dayTotals(viewDate);
+  const target=t?t.cal:0;
+  document.getElementById('dashCalTarget').textContent=t?fmt(target):'set targets';
+  document.getElementById('dashCalEaten').textContent=fmt(tot.cal);
+  const left=target-tot.cal;
+  document.getElementById('dashCalLeft').textContent=t?fmt(left):'—';
+  document.getElementById('dashCalLeft').style.color=left<0?'var(--bad)':'var(--accent)';
+  const pct=target?Math.min(100,tot.cal/target*100):0;
+  const bar=document.getElementById('dashCalBar');bar.style.width=pct+'%';
+  bar.style.background=tot.cal>target?'var(--bad)':'var(--accent)';
+
+  const macros=[['Protein',tot.pro,t?t.protein:0,'var(--prot)'],['Carbs',tot.carb,t?t.carbs:0,'var(--carb)'],['Fat',tot.fat,t?t.fat:0,'var(--fat)']];
+  document.getElementById('dashMacros').innerHTML=macros.map(([n,have,goal,c])=>{
+    const p=goal?Math.min(100,have/goal*100):0;
+    return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px">
+      <span><span class="macro-dot" style="background:${c}"></span>${n}</span>
+      <span class="muted">${fmt(have)}${goal?' / '+fmt(goal):''} g</span></div>
+      <div class="bar"><i style="width:${p}%;background:${c}"></i></div></div>`;}).join('');
+
+  const meals=STATE.foods[viewDate]||[];
+  document.getElementById('dashMeals').innerHTML=meals.length?
+    meals.map(f=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px">
+      <span>${f.photo?'📷 ':''}${f.name} <span class="muted">· ${f.meal}</span></span><span class="muted">${f.cal} kcal</span></div>`).join('')
+    :'<div class="empty">Nothing logged yet today.</div>';
+
+  document.getElementById('dashCoach').innerHTML=coachSnapshot(tot);
+}
+function coachSnapshot(tot){
+  const t=STATE.targets;
+  if(!t) return '<div class="tip">Head to <b>Targets</b> and enter your stats so I can set your calorie and protein goals.</div>';
+  const calLeft=t.cal-tot.cal, proLeft=t.protein-tot.pro;
+  let msg=[];
+  if(viewDate!==todayStr()) return `<div class="tip">Viewing ${prettyDate(viewDate)}. Totals: ${fmt(tot.cal)} kcal, ${fmt(tot.pro)}g protein.</div>`;
+  if(tot.cal===0){msg.push('Nothing logged yet. Snap your first meal and send it to me in chat for an estimate.');}
+  else{
+    if(calLeft>0) msg.push(`You have <b>${fmt(calLeft)} kcal</b> left today.`);
+    else msg.push(`You're <b>${fmt(-calLeft)} kcal over</b> target — keep dinner light or add a walk.`);
+    if(proLeft>15) msg.push(`Still need <b>${fmt(proLeft)}g protein</b> — prioritize a lean protein source.`);
+    else if(proLeft<=0) msg.push(`Protein goal hit ✅ great for muscle.`);
+  }
+  return msg.map(m=>`<div class="tip">${m}</div>`).join('');
+}
+
+/* ---------- Progress ---------- */
+function addMeasure(){
+  if(!mDate.value||!mWt.value){alert('Need a date and weight.');return;}
+  STATE.measures=STATE.measures.filter(m=>m.date!==mDate.value);
+  STATE.measures.push({date:mDate.value,wt:+mWt.value,bf:mBf.value?+mBf.value:null,waist:mWaist.value?+mWaist.value:null});
+  STATE.measures.sort((a,b)=>a.date.localeCompare(b.date));
+  // keep profile weight in sync with latest
+  const latest=STATE.measures[STATE.measures.length-1];
+  if(latest.date>=todayStr()||true){STATE.profile.wt=String(latest.wt);if(latest.bf)STATE.profile.bf=String(latest.bf);STATE.targets=calcTargets(STATE.profile);}
+  save();mWt.value=mBf.value=mWaist.value='';renderProgress();renderTargets();
+}
+function delMeasure(date){STATE.measures=STATE.measures.filter(m=>m.date!==date);save();renderProgress();}
+function renderProgress(){
+  if(!mDate.value)mDate.value=todayStr();
+  const b=document.getElementById('measBody');
+  if(!STATE.measures.length){b.innerHTML='<tr><td colspan="5" class="empty">No measurements yet.</td></tr>';}
+  else{b.innerHTML=[...STATE.measures].reverse().map(m=>`<tr><td>${prettyDate(m.date)}</td>
+    <td class="num">${m.wt}</td><td class="num">${m.bf??'—'}</td><td class="num">${m.waist??'—'}</td>
+    <td><span class="x" onclick="delMeasure('${m.date}')">✕</span></td></tr>`).join('');}
+  document.getElementById('wtChart').innerHTML=lineChart(STATE.measures.map(m=>({x:m.date,y:m.wt})));
+}
+function lineChart(pts){
+  if(pts.length<2) return '<div class="empty">Log at least 2 measurements to see a trend.</div>';
+  const W=600,H=160,pad=30;
+  const ys=pts.map(p=>p.y),min=Math.min(...ys),max=Math.max(...ys),range=(max-min)||1;
+  const X=i=>pad+i*(W-2*pad)/(pts.length-1), Y=v=>H-pad-((v-min)/range)*(H-2*pad);
+  const d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+  const dots=pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3" fill="var(--accent2)"/>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <text x="${pad}" y="14" fill="var(--muted)" font-size="11">${max} lb</text>
+    <text x="${pad}" y="${H-8}" fill="var(--muted)" font-size="11">${min} lb</text>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>${dots}</svg>
+    <div class="hint">${prettyDate(pts[0].x)} → ${prettyDate(pts[pts.length-1].x)} · net ${(pts[pts.length-1].y-pts[0].y>0?'+':'')}${(pts[pts.length-1].y-pts[0].y).toFixed(1)} lb</div>`;
+}
+
+/* ---------- Workouts ---------- */
+function addWorkout(){
+  if(!wDate.value){alert('Pick a date.');return;}
+  STATE.workouts.push({id:Date.now(),date:wDate.value,type:wType.value,notes:wNotes.value,min:+wMin.value||0,burn:+wBurn.value||0});
+  STATE.workouts.sort((a,b)=>b.date.localeCompare(a.date));
+  save();wNotes.value=wMin.value=wBurn.value='';renderWorkouts();
+}
+function delWorkout(id){STATE.workouts=STATE.workouts.filter(w=>w.id!==id);save();renderWorkouts();}
+function renderWorkouts(){
+  if(!wDate.value)wDate.value=todayStr();
+  const l=document.getElementById('workoutList');
+  if(!STATE.workouts.length){l.innerHTML='<div class="empty">No workouts logged yet.</div>';return;}
+  l.innerHTML=STATE.workouts.map(w=>`<details><summary>${prettyDate(w.date)} · ${w.type} ${w.min?`· ${w.min} min`:''} ${w.burn?`· ${w.burn} kcal`:''} <span class="x" style="float:right" onclick="event.preventDefault();delWorkout(${w.id})">✕</span></summary>
+    <div style="white-space:pre-wrap;margin-top:8px;font-size:13px">${w.notes||'<span class="muted">No notes</span>'}</div></details>`).join('');
+}
+
+/* ---------- Coach ---------- */
+function renderCoach(){
+  const t=STATE.targets,p=STATE.profile;
+  let plan;
+  if(!t){plan='<div class="empty">Enter your stats in the Targets tab to generate your plan.</div>';}
+  else{
+    const bf=p.bf?+p.bf:null;
+    let phase = bf? (bf>20?'You\'re in a clear fat-loss phase — stay in the deficit until ~15%, then reassess.':
+                     bf>14?'Getting lean — keep the modest deficit, push protein and hard training to hold muscle.':
+                     'Close to your goal range — consider shifting toward maintenance/lean-bulk to add muscle.')
+                   :'Add a body-fat estimate (calipers, smart scale, or photos) so I can dial the phase precisely.';
+    plan=`<div class="tip"><b>Daily target:</b> ${fmt(t.cal)} kcal · ${fmt(t.protein)}g protein · ${fmt(t.carbs)}g carbs · ${fmt(t.fat)}g fat</div>
+      <div class="tip">${phase}</div>
+      <div class="tip"><b>Weekly check-in:</b> log weight 3–4x/week, take the average. Aim to lose 0.5–1% bodyweight/week. If the scale stalls 2+ weeks, drop ~150 kcal or add cardio.</div>`;
+  }
+  document.getElementById('coachPlan').innerHTML=plan;
+  document.getElementById('coachPrinciples').innerHTML=[
+    '<b>Protein every meal</b> — ~1g per lb bodyweight daily protects muscle while cutting.',
+    '<b>Lift heavy 3–5x/week</b> — progressive overload is the signal to keep/build muscle in a deficit.',
+    '<b>Slow & steady deficit</b> — aggressive cuts burn muscle. ~0.5–1 lb/week is the sweet spot.',
+    '<b>Prioritize whole foods</b> — lean meats, eggs, rice, potatoes, fruit, veg. Easier to hit protein, stay full.',
+    '<b>Sleep 7–8h</b> — poor sleep raises hunger hormones and tanks recovery & testosterone.',
+    '<b>Steps matter</b> — 8–10k steps/day burns meaningful calories without eating into recovery.',
+    '<b>Photo every meal</b> — send it to me; consistent logging is the #1 predictor of success.'
+  ].map(x=>`<div class="tip">${x}</div>`).join('');
+}
+
+/* ---------- Backup ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify(STATE,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='fitness-backup-'+todayStr()+'.json';a.click();
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=ev=>{try{STATE={...structuredClone(DEFAULT),...JSON.parse(ev.target.result)};save();loadProfileForm();renderAll();alert('Backup imported.');}
+    catch(err){alert('Invalid backup file.');}};r.readAsText(f);
+}
+
+/* ---------- Render all ---------- */
+function renderAll(){renderTargets();renderQuick();renderLog();renderDashboard();renderProgress();renderWorkouts();renderCoach();}
+
+/* ---------- Init ---------- */
+buildNav();loadProfileForm();
+if(!STATE.targets) STATE.targets=calcTargets(STATE.profile);
+go('dashboard');
+</script>
+</body>
+</html>
